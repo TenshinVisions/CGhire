@@ -236,6 +236,18 @@ export function Navbar() {
                             My Profile
                           </Button>
                         </Link>
+                        <Link to="/my-applications" onClick={closeMobile}>
+                          <Button variant="ghost" className="w-full justify-start gap-2">
+                            <Briefcase className="h-4 w-4" />
+                            My Applications
+                          </Button>
+                        </Link>
+                        <Link to="/saved-jobs" onClick={closeMobile}>
+                          <Button variant="ghost" className="w-full justify-start gap-2">
+                            <Bookmark className="h-4 w-4" />
+                            Saved Jobs
+                          </Button>
+                        </Link>
                         <Link to="/create-team" onClick={closeMobile}>
                           <Button variant="ghost" className="w-full justify-start gap-2">
                             <Users className="h-4 w-4" />
