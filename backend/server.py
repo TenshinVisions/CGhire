@@ -531,6 +531,37 @@ async def create_checkout_session(
         currency="usd",
         success_url=success_url,
         cancel_url=cancel_url,
+
+
+@api_router.get("/applications/job/{job_id}", response_model=List[ApplicationResponse])
+async def get_job_applications(job_id: str, current_user: dict = Depends(get_current_user)):
+    # Verify job belongs to current user
+    job = await db.jobs.find_one({"id": job_id}, {"_id": 0})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    if job["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    apps = await db.applications.find(
+        {"job_id": job_id},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    results = []
+    for app in apps:
+        artist = await db.users.find_one({"id": app["artist_id"]}, {"_id": 0})
+        if isinstance(app["created_at"], str):
+            app["created_at"] = datetime.fromisoformat(app["created_at"])
+        
+        results.append(ApplicationResponse(
+            **app,
+            artist_name=artist["name"] if artist else "Unknown",
+            job_title=job["title"]
+        ))
+    
+    return results
+
         metadata={"user_id": current_user["id"], "package": package_id}
     )
     
