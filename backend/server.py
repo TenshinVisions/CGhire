@@ -86,6 +86,8 @@ class ArtistProfile(BaseModel):
     hourly_rate: Optional[float] = None
     portfolio: List[PortfolioItem] = []
     availability: Literal["available", "busy", "unavailable"] = "available"
+    credibility_score: Optional[float] = None
+    credibility_badge: Optional[str] = None
 
 class ArtistProfileResponse(ArtistProfile):
     user: User
