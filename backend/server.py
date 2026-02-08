@@ -474,6 +474,21 @@ async def create_application(app_data: ApplicationCreate, current_user: dict = D
     
     await db.applications.insert_one(app_dict)
     
+    # Get job details for notification
+    job = await db.jobs.find_one({"id": app_data.job_id}, {"_id": 0})
+    if job:
+        # Create notification for client
+        notification = Notification(
+            user_id=job["client_id"],
+            type="application_received",
+            title="New Application Received",
+            message=f"{current_user['name']} applied to your job: {job['title']}",
+            link=f"/client-dashboard"
+        )
+        notif_dict = notification.model_dump()
+        notif_dict["created_at"] = notif_dict["created_at"].isoformat()
+        await db.notifications.insert_one(notif_dict)
+    
     return application
 
 @api_router.get("/applications/my", response_model=List[ApplicationResponse])
