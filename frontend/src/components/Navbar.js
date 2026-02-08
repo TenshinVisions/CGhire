@@ -94,6 +94,17 @@ export function Navbar() {
                         Messages
                       </Button>
                     </Link>
+
+                    <Link to="/notifications">
+                      <Button variant="ghost" className="gap-2 hover:text-primary relative">
+                        <Bell className="h-4 w-4" />
+                        {unreadCount > 0 && (
+                          <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 bg-red-600 text-xs">
+                            {unreadCount > 9 ? '9+' : unreadCount}
+                          </Badge>
+                        )}
+                      </Button>
+                    </Link>
                     
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
