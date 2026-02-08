@@ -1357,9 +1357,9 @@ class LeaderboardEntry(BaseModel):
     user_id: str
     name: str
     title: Optional[str]
-    average_rating: float
-    review_count: int
-    projects_completed: int
+    average_rating: float = 0.0
+    review_count: int = 0
+    projects_completed: int = 0
     credibility_score: Optional[float] = None
     team_name: Optional[str] = None
 
