@@ -581,6 +581,78 @@ async def create_checkout_session(
         "project_large": 5000.0
     }
     
+
+
+
+# ============== PHASE 5: SAVED JOBS ==============
+
+class SavedJob(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    job_id: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+@api_router.post("/saved-jobs/{job_id}")
+async def save_job(job_id: str, current_user: dict = Depends(get_current_user)):
+    # Check if already saved
+    existing = await db.saved_jobs.find_one({
+        "user_id": current_user["id"],
+        "job_id": job_id
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Job already saved")
+    
+    saved = SavedJob(user_id=current_user["id"], job_id=job_id)
+    saved_dict = saved.model_dump()
+    saved_dict["created_at"] = saved_dict["created_at"].isoformat()
+    
+    await db.saved_jobs.insert_one(saved_dict)
+    return {"message": "Job saved successfully"}
+
+@api_router.delete("/saved-jobs/{job_id}")
+async def unsave_job(job_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.saved_jobs.delete_one({
+        "user_id": current_user["id"],
+        "job_id": job_id
+    })
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Saved job not found")
+    return {"message": "Job removed from saved"}
+
+@api_router.get("/saved-jobs", response_model=List[JobResponse])
+async def get_saved_jobs(current_user: dict = Depends(get_current_user)):
+    saved = await db.saved_jobs.find({"user_id": current_user["id"]}, {"_id": 0}).to_list(1000)
+    
+    results = []
+    for s in saved:
+        job_doc = await db.jobs.find_one({"id": s["job_id"]}, {"_id": 0})
+        if job_doc:
+            client = await db.users.find_one({"id": job_doc["client_id"]}, {"_id": 0})
+            client_name = client["name"] if client else "Unknown"
+            
+            app_count = await db.applications.count_documents({"job_id": job_doc["id"]})
+            
+            if isinstance(job_doc["created_at"], str):
+                job_doc["created_at"] = datetime.fromisoformat(job_doc["created_at"])
+            
+            job_obj = Job(**job_doc)
+            results.append(JobResponse(
+                **job_obj.model_dump(),
+                client_name=client_name,
+                applications_count=app_count
+            ))
+    
+    return results
+
+@api_router.get("/saved-jobs/check/{job_id}")
+async def check_if_saved(job_id: str, current_user: dict = Depends(get_current_user)):
+    saved = await db.saved_jobs.find_one({
+        "user_id": current_user["id"],
+        "job_id": job_id
+    })
+    return {"is_saved": saved is not None}
+
+
     package_id = session_data.get('package_id')
     if package_id not in PACKAGES:
         raise HTTPException(status_code=400, detail="Invalid package")
