@@ -176,6 +176,17 @@ export function JobDetailPage() {
               <h1 className="text-3xl md:text-5xl font-bold mb-2" data-testid="job-title">{job.title}</h1>
               <p className="text-muted-foreground">Posted by {job.client_name}</p>
             </div>
+            {user && (
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleToggleSave}
+                className={isSaved ? 'text-primary border-primary' : ''}
+                data-testid="bookmark-button"
+              >
+                {isSaved ? <BookmarkCheck className="h-5 w-5" /> : <Bookmark className="h-5 w-5" />}
+              </Button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
