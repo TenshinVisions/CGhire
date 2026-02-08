@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
@@ -13,6 +13,7 @@ const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 
 export function ClientDashboard() {
   const { user, getAuthHeader } = useAuth();
+  const navigate = useNavigate();
   const [myJobs, setMyJobs] = useState([]);
   const [applications, setApplications] = useState({});
   const [loading, setLoading] = useState(true);
@@ -47,6 +48,25 @@ export function ClientDashboard() {
       toast.error('Failed to load jobs');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleStartConversation = async (artistId, artistName) => {
+    try {
+      // Send initial message to create conversation
+      await axios.post(
+        `${API_URL}/messages`,
+        {
+          receiver_id: artistId,
+          message: `Hi ${artistName}, I reviewed your application and would like to discuss the project with you.`
+        },
+        { headers: getAuthHeader() }
+      );
+      
+      toast.success('Conversation started!');
+      navigate('/messages');
+    } catch (error) {
+      toast.error('Failed to start conversation');
     }
   };
 
