@@ -202,6 +202,8 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 # ============== ROUTES ==============
 
 @api_router.get("/")
+async def root():
+    return {"message": "CGHire API"}
 
 
 # ============== PHASE 5: PASSWORD RESET ==============
