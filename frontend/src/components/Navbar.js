@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from './ui/button';
 import { useAuth } from '../contexts/AuthContext';
-import { LogOut, User, Briefcase, Users, Sparkles, Award, Menu, X, MessageCircle, Trophy, Crown, Bell } from 'lucide-react';
+import { LogOut, User, Briefcase, Users, Sparkles, Award, Menu, X, MessageCircle, Trophy, Crown, Bell, Bookmark } from 'lucide-react';
 import { Badge } from './ui/badge';
 import axios from 'axios';
 import {
