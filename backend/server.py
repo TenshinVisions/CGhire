@@ -613,6 +613,341 @@ async def stripe_webhook(request: Request):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+# ============== PHASE 2: TEAM PROFILES ==============
+
+class TeamMemberDetail(BaseModel):
+    user_id: Optional[str] = None
+    name: str
+    role: str
+    skills: List[str]
+    bio: Optional[str] = None
+
+class TeamProfileCreate(BaseModel):
+    team_name: str
+    description: str
+    members: List[TeamMemberDetail]
+    team_size: int
+    combined_portfolio: List[PortfolioItem] = []
+
+class TeamProfileData(BaseModel):
+    id: str
+    user_id: str
+    team_name: str
+    description: str
+    members: List[TeamMemberDetail]
+    team_size: int
+    combined_portfolio: List[PortfolioItem] = []
+    created_at: datetime
+
+class TeamProfileResponse(TeamProfileData):
+    user: User
+
+class TeamApplication(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    job_id: str
+    team_id: str
+    cover_letter: str
+    proposed_rate: Optional[float] = None
+    status: Literal["pending", "accepted", "rejected"] = "pending"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class TeamApplicationCreate(BaseModel):
+    job_id: str
+    team_id: str
+    cover_letter: str
+    proposed_rate: Optional[float] = None
+
+
+# Team Routes
+@api_router.post("/teams", response_model=TeamProfileData)
+async def create_team(team_data: TeamProfileCreate, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "artist":
+        raise HTTPException(status_code=403, detail="Only artists can create teams")
+    
+    team_id = str(uuid.uuid4())
+    team_doc = {
+        "id": team_id,
+        "user_id": current_user["id"],
+        "team_name": team_data.team_name,
+        "description": team_data.description,
+        "members": [member.model_dump() for member in team_data.members],
+        "team_size": team_data.team_size,
+        "combined_portfolio": [item.model_dump() for item in team_data.combined_portfolio],
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Convert datetime objects to ISO strings
+    for item in team_doc.get("combined_portfolio", []):
+        if isinstance(item["created_at"], datetime):
+            item["created_at"] = item["created_at"].isoformat()
+    
+    await db.teams.insert_one(team_doc)
+    
+    # Update user to mark as team
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"is_team": True}}
+    )
+    
+    team_doc["created_at"] = datetime.fromisoformat(team_doc["created_at"])
+    for item in team_doc.get("combined_portfolio", []):
+        item["created_at"] = datetime.fromisoformat(item["created_at"])
+    
+    return TeamProfileData(**team_doc)
+
+@api_router.get("/teams/{team_id}", response_model=TeamProfileResponse)
+async def get_team(team_id: str):
+    team = await db.teams.find_one({"id": team_id}, {"_id": 0})
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    user = await db.users.find_one({"id": team["user_id"]}, {"_id": 0, "password": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Convert ISO strings
+    team["created_at"] = datetime.fromisoformat(team["created_at"])
+    for item in team.get("combined_portfolio", []):
+        if isinstance(item["created_at"], str):
+            item["created_at"] = datetime.fromisoformat(item["created_at"])
+    
+    user_obj = User(
+        id=user["id"],
+        email=user["email"],
+        name=user["name"],
+        role=user["role"],
+        created_at=datetime.fromisoformat(user["created_at"]),
+        is_team=user.get("is_team", False)
+    )
+    
+    return TeamProfileResponse(**team, user=user_obj)
+
+@api_router.get("/teams", response_model=List[TeamProfileResponse])
+async def search_teams(skills: Optional[str] = None):
+    query = {}
+    if skills:
+        skill_list = [s.strip() for s in skills.split(",")]
+        query["members.skills"] = {"$in": skill_list}
+    
+    teams = await db.teams.find(query, {"_id": 0}).to_list(100)
+    
+    results = []
+    for team in teams:
+        user = await db.users.find_one({"id": team["user_id"]}, {"_id": 0, "password": 0})
+        if user:
+            team["created_at"] = datetime.fromisoformat(team["created_at"])
+            for item in team.get("combined_portfolio", []):
+                if isinstance(item["created_at"], str):
+                    item["created_at"] = datetime.fromisoformat(item["created_at"])
+            
+            user_obj = User(
+                id=user["id"],
+                email=user["email"],
+                name=user["name"],
+                role=user["role"],
+                created_at=datetime.fromisoformat(user["created_at"]),
+                is_team=user.get("is_team", False)
+            )
+            results.append(TeamProfileResponse(**team, user=user_obj))
+    
+    return results
+
+@api_router.post("/teams/apply", response_model=TeamApplication)
+async def create_team_application(app_data: TeamApplicationCreate, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "artist":
+        raise HTTPException(status_code=403, detail="Only artists can apply")
+    
+    # Verify team belongs to current user
+    team = await db.teams.find_one({"id": app_data.team_id, "user_id": current_user["id"]})
+    if not team:
+        raise HTTPException(status_code=403, detail="Team not found or unauthorized")
+    
+    # Check if already applied
+    existing = await db.team_applications.find_one({
+        "job_id": app_data.job_id,
+        "team_id": app_data.team_id
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Team already applied to this job")
+    
+    application = TeamApplication(**app_data.model_dump())
+    app_dict = application.model_dump()
+    app_dict["created_at"] = app_dict["created_at"].isoformat()
+    
+    await db.team_applications.insert_one(app_dict)
+    
+    return application
+
+
+# ============== PHASE 2: AI BRIEF ASSISTANT ==============
+
+class BriefRequest(BaseModel):
+    project_idea: str
+    project_type: Optional[str] = None
+
+class BriefResponse(BaseModel):
+    title: str
+    description: str
+    required_skills: List[str]
+    suggested_budget_min: float
+    suggested_budget_max: float
+    estimated_duration: str
+    project_type: str
+
+@api_router.post("/ai/generate-brief", response_model=BriefResponse)
+async def generate_brief(brief_req: BriefRequest, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "client":
+        raise HTTPException(status_code=403, detail="Only clients can generate briefs")
+    
+    try:
+        # Initialize LLM Chat
+        llm_key = os.environ.get('EMERGENT_LLM_KEY')
+        chat = LlmChat(
+            api_key=llm_key,
+            session_id=f"brief_{current_user['id']}_{uuid.uuid4()}",
+            system_message="You are an expert CG production assistant helping clients create detailed project briefs for hiring artists. Analyze the project idea and provide structured recommendations."
+        )
+        chat.with_model("openai", "gpt-4o")
+        
+        prompt = f"""
+Based on this project idea, generate a complete job brief:
+
+Project Idea: {brief_req.project_idea}
+Project Type: {brief_req.project_type or 'Not specified'}
+
+Provide the response in this exact JSON format:
+{{
+    "title": "A concise, professional job title",
+    "description": "A detailed 2-3 paragraph job description with deliverables and requirements",
+    "required_skills": ["skill1", "skill2", "skill3"],
+    "suggested_budget_min": 1000,
+    "suggested_budget_max": 5000,
+    "estimated_duration": "2-4 weeks",
+    "project_type": "Character/Environment/Animation/VFX/Game Assets"
+}}
+
+Make sure the budget is realistic for CG industry standards and skills are specific to the CG/game production field.
+"""
+        
+        user_message = UserMessage(text=prompt)
+        response = await chat.send_message(user_message)
+        
+        # Parse AI response
+        import json
+        response_text = response.strip()
+        if response_text.startswith("```json"):
+            response_text = response_text[7:]
+        if response_text.startswith("```"):
+            response_text = response_text[3:]
+        if response_text.endswith("```"):
+            response_text = response_text[:-3]
+        
+        brief_data = json.loads(response_text.strip())
+        
+        return BriefResponse(**brief_data)
+    
+    except Exception as e:
+        logger.error(f"AI Brief generation error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate brief: {str(e)}")
+
+
+# ============== PHASE 2: PORTFOLIO CREDIBILITY SCORING ==============
+
+class CredibilityScoreResponse(BaseModel):
+    score: float
+    badge: str
+    feedback: str
+    strengths: List[str]
+    improvements: List[str]
+
+@api_router.post("/ai/score-portfolio", response_model=CredibilityScoreResponse)
+async def score_portfolio(current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "artist":
+        raise HTTPException(status_code=403, detail="Only artists can score portfolios")
+    
+    # Get artist profile
+    profile = await db.artist_profiles.find_one({"user_id": current_user["id"]}, {"_id": 0})
+    if not profile or not profile.get("portfolio"):
+        raise HTTPException(status_code=400, detail="No portfolio found to score")
+    
+    try:
+        llm_key = os.environ.get('EMERGENT_LLM_KEY')
+        chat = LlmChat(
+            api_key=llm_key,
+            session_id=f"score_{current_user['id']}_{uuid.uuid4()}",
+            system_message="You are an expert CG art director evaluating artist portfolios. Provide objective, constructive scoring based on quality, consistency, and professionalism."
+        )
+        chat.with_model("openai", "gpt-4o")
+        
+        # Prepare portfolio summary
+        portfolio_summary = []
+        for item in profile["portfolio"][:10]:  # Limit to 10 items
+            portfolio_summary.append(f"- {item['title']}: {item['description']} (Type: {item['project_type']}, Tags: {', '.join(item.get('tags', []))})")
+        
+        portfolio_text = "\n".join(portfolio_summary)
+        
+        prompt = f"""
+Evaluate this CG artist's portfolio and provide a credibility score:
+
+Artist Title: {profile.get('title', 'CG Artist')}
+Experience: {profile.get('experience_years', 0)} years
+Skills: {', '.join([s['name'] for s in profile.get('skills', [])])}
+Tools: {', '.join(profile.get('tools', []))}
+
+Portfolio (up to 10 items):
+{portfolio_text}
+
+Provide a comprehensive evaluation in this exact JSON format:
+{{
+    "score": 85.5,
+    "badge": "Verified Pro/Rising Star/Elite/Master",
+    "feedback": "Overall assessment in 2-3 sentences",
+    "strengths": ["strength1", "strength2", "strength3"],
+    "improvements": ["improvement1", "improvement2"]
+}}
+
+Score scale:
+- 90-100: Master (Elite, industry-leading work)
+- 75-89: Elite (Verified Pro, consistent high quality)
+- 60-74: Rising Star (Good quality, room to grow)
+- Below 60: Emerging (Needs improvement)
+
+Consider: portfolio diversity, technical skill, presentation quality, consistency, and relevance to CG industry.
+"""
+        
+        user_message = UserMessage(text=prompt)
+        response = await chat.send_message(user_message)
+        
+        # Parse response
+        import json
+        response_text = response.strip()
+        if response_text.startswith("```json"):
+            response_text = response_text[7:]
+        if response_text.startswith("```"):
+            response_text = response_text[3:]
+        if response_text.endswith("```"):
+            response_text = response_text[:-3]
+        
+        score_data = json.loads(response_text.strip())
+        
+        # Update profile with credibility score
+        await db.artist_profiles.update_one(
+            {"user_id": current_user["id"]},
+            {"$set": {
+                "credibility_score": score_data["score"],
+                "credibility_badge": score_data["badge"]
+            }}
+        )
+        
+        return CredibilityScoreResponse(**score_data)
+    
+    except Exception as e:
+        logger.error(f"Portfolio scoring error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to score portfolio: {str(e)}")
+
+
+
+
 app.include_router(api_router)
 
 app.add_middleware(
