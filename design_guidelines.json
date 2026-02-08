@@ -1,0 +1,190 @@
+{
+  "identity": {
+    "name": "CGHire",
+    "persona": "E1 - The Orbital Studio",
+    "tone": "Precision, Industrial, Cinematic, Trustworthy",
+    "theme_mode": "dark",
+    "core_philosophy": "The Invisible UI. Let the art speak. Structure > Decoration."
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Space Grotesk, sans-serif",
+      "body": "Inter, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-5xl md:text-7xl font-bold tracking-tight leading-[1.1]",
+      "h2": "text-4xl md:text-5xl font-semibold tracking-tight",
+      "h3": "text-2xl md:text-3xl font-medium tracking-normal",
+      "body_lg": "text-lg leading-relaxed text-muted-foreground",
+      "body_base": "text-base leading-relaxed text-muted-foreground",
+      "caption": "text-xs font-mono tracking-wider uppercase text-muted-foreground/70"
+    },
+    "weights": {
+      "heading": "font-bold",
+      "body": "font-normal",
+      "highlight": "font-medium"
+    }
+  },
+  "colors": {
+    "palette": {
+      "background": "#09090b",
+      "foreground": "#fafafa",
+      "card": "#18181b",
+      "card_foreground": "#fafafa",
+      "popover": "#18181b",
+      "popover_foreground": "#fafafa",
+      "primary": "#3b82f6",
+      "primary_foreground": "#ffffff",
+      "secondary": "#27272a",
+      "secondary_foreground": "#fafafa",
+      "muted": "#27272a",
+      "muted_foreground": "#a1a1aa",
+      "accent": "#f97316",
+      "accent_foreground": "#ffffff",
+      "destructive": "#ef4444",
+      "destructive_foreground": "#ffffff",
+      "border": "#27272a",
+      "input": "#27272a",
+      "ring": "#3b82f6"
+    },
+    "gradients": {
+      "hero_glow": "radial-gradient(circle at center, rgba(59,130,246,0.15) 0%, rgba(9,9,11,0) 70%)",
+      "card_hover": "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%)",
+      "active_border": "linear-gradient(90deg, #3b82f6 0%, #f97316 100%)"
+    },
+    "usage": {
+      "primary": "Main actions, active states, key highlights",
+      "accent": "Critical alerts, 'Apply Now' buttons, notification dots",
+      "background": "Global app background (Zinc 950)",
+      "card": "Surface elements (Zinc 900)",
+      "muted": "Borders, separators, inactive text"
+    }
+  },
+  "spacing": {
+    "container": {
+      "default": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+      "wide": "max-w-[1920px] mx-auto px-6 lg:px-12",
+      "narrow": "max-w-3xl mx-auto px-4"
+    },
+    "section": {
+      "py": "py-24 md:py-32",
+      "gap": "gap-12 md:gap-24"
+    },
+    "component": {
+      "padding": "p-6 md:p-8",
+      "gap": "gap-4 md:gap-6"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": {
+      "default": "bg-black/40 backdrop-blur-xl border border-white/10",
+      "heavy": "bg-zinc-900/80 backdrop-blur-2xl border border-white/5",
+      "modal": "bg-black/80 backdrop-blur-md border border-white/10 shadow-2xl"
+    },
+    "borders": {
+      "default": "border border-border",
+      "subtle": "border-b border-border/50",
+      "glow": "ring-1 ring-primary/50 shadow-[0_0_16px_-4px_rgba(59,130,246,0.5)]"
+    },
+    "shadows": {
+      "card": "shadow-[0_8px_16px_-4px_rgba(0,0,0,0.5)]",
+      "floating": "shadow-[0_24px_48px_-12px_rgba(0,0,0,0.7)]"
+    }
+  },
+  "layouts": {
+    "bento_grid": {
+      "wrapper": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 auto-rows-[300px]",
+      "hero_cell": "col-span-1 md:col-span-2 lg:col-span-2 row-span-2",
+      "tall_cell": "col-span-1 row-span-2",
+      "wide_cell": "col-span-1 md:col-span-2 row-span-1"
+    },
+    "masonry": {
+      "wrapper": "columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6"
+    },
+    "dense_table": {
+      "wrapper": "w-full border-collapse text-sm",
+      "header": "border-b border-border bg-muted/50 text-muted-foreground font-medium",
+      "row": "border-b border-border/50 hover:bg-muted/30 transition-colors"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 h-11 px-8 rounded-md font-medium transition-all shadow-[0_0_20px_-8px_rgba(59,130,246,0.5)] hover:shadow-[0_0_20px_-4px_rgba(59,130,246,0.7)]",
+      "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80 h-11 px-6 rounded-md font-medium border border-border/50",
+      "outline": "border-2 border-primary/20 hover:border-primary/50 text-primary hover:bg-primary/5 h-11 px-6 rounded-md transition-colors",
+      "ghost": "hover:bg-muted text-muted-foreground hover:text-foreground h-10 px-4 rounded-md"
+    },
+    "cards": {
+      "portfolio": "group relative overflow-hidden rounded-xl border border-white/5 bg-zinc-900/50 hover:border-primary/50 transition-all duration-500",
+      "job": "p-6 rounded-lg border border-border bg-card hover:bg-muted/20 transition-all group relative",
+      "feature": "p-8 rounded-2xl bg-gradient-to-br from-zinc-900 to-black border border-white/5 hover:border-white/10 transition-all"
+    },
+    "inputs": {
+      "default": "bg-zinc-900/50 border-border focus:border-primary focus:ring-1 focus:ring-primary/50 rounded-md h-11 transition-all placeholder:text-muted-foreground/50",
+      "search": "pl-10 bg-zinc-900/80 backdrop-blur-sm border-transparent focus:border-primary rounded-full h-12 shadow-lg"
+    }
+  },
+  "motion": {
+    "page_transition": {
+      "initial": { "opacity": 0, "y": 20 },
+      "animate": { "opacity": 1, "y": 0 },
+      "exit": { "opacity": 0, "y": -20 },
+      "transition": { "duration": 0.4, "ease": "easeOut" }
+    },
+    "hover_lift": {
+      "whileHover": { "y": -4, "transition": { "duration": 0.2 } }
+    },
+    "stagger_children": {
+      "animate": { "transition": { "staggerChildren": 0.1 } }
+    }
+  },
+  "assets": {
+    "logo": "https://customer-assets.emergentagent.com/job_pipeline-hiring/artifacts/bmvflg1k_asdaa.png",
+    "hero_bg": "https://images.unsplash.com/photo-1664526936810-ec0856d31b92?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTB8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMGRpZ2l0YWwlMjBuZXR3b3JrJTIwY29ubmVjdGlvbiUyMG5vZGVzfGVufDB8fHx8MTc3MDU3NTIzNHww&ixlib=rb-4.1.0&q=85",
+    "categories": [
+      {
+        "name": "3D Modeling",
+        "image": "https://images.unsplash.com/photo-1762701029287-3bf113fc8f0f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NDh8MHwxfHNlYXJjaHwxfHwzZCUyMHdpcmVmcmFtZSUyMG1lc2glMjBhYnN0cmFjdHxlbnwwfHx8fDE3NzA1NzUyMzV8MA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "name": "VFX & Compositing",
+        "image": "https://images.unsplash.com/photo-1759784120360-8b5044b71f47?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzR8MHwxfHNlYXJjaHwyfHx2aXN1YWwlMjBlZmZlY3RzJTIwZ3JlZW4lMjBzY3JlZW4lMjBmaWxtaW5nfGVufDB8fHx8MTc3MDU3NTIyMHww&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "name": "Game Dev",
+        "image": "https://images.unsplash.com/photo-1668855516625-1e59ba050860?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHwxfHxDR0klMjBjaGFyYWN0ZXIlMjByZW5kZXIlMjBoaWdoJTIwcXVhbGl0eXxlbnwwfHx8fDE3NzA1NzUyMTh8MA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "name": "Environment Art",
+        "image": "https://images.unsplash.com/photo-1756701781600-12a63ab571fb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDR8MHwxfHNlYXJjaHwxfHxmdXR1cmlzdGljJTIwM2QlMjBjaXR5JTIwZW52aXJvbm1lbnR8ZW58MHx8fHwxNzcwNTc1MjE5fDA&ixlib=rb-4.1.0&q=85"
+      }
+    ],
+    "placeholders": {
+      "user_avatar": "https://images.unsplash.com/photo-1612212909979-5f9128008f87?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHwzfHxDR0klMjBjaGFyYWN0ZXIlMjByZW5kZXIlMjBoaWdoJTIwcXVhbGl0eXxlbnwwfHx8fDE3NzA1NzUyMTh8MA&ixlib=rb-4.1.0&q=85",
+      "project_thumb": "https://images.unsplash.com/photo-1655351885124-4f63c4dc9103?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHw0fHxDR0klMjBjaGFyYWN0ZXIlMjByZW5kZXIlMjBoaWdoJTIwcXVhbGl0eXxlbnwwfHx8fDE3NzA1NzUyMTh8MA&ixlib=rb-4.1.0&q=85",
+      "studio_bg": "https://images.unsplash.com/photo-1653823815301-faf2f30db0bd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNzl8MHwxfHNlYXJjaHwyfHxjcmVhdGl2ZSUyMG11bHRpJTIwbW9uaXRvciUyMHdvcmtzdGF0aW9uJTIwc2V0dXB8ZW58MHx8fHwxNzcwNTc1MjM0fDA&ixlib=rb-4.1.0&q=85"
+    }
+  },
+  "instructions_to_main_agent": [
+    "INSTALL_DEPENDENCIES: npm install lucide-react framer-motion clsx tailwind-merge @radix-ui/react-slot @radix-ui/react-dialog @radix-ui/react-dropdown-menu @radix-ui/react-tabs sonner",
+    "THEME_SETUP: Ensure 'dark' class is applied to the html/body by default. Do not use a light mode toggle unless explicitly asked.",
+    "FONT_SETUP: Import 'Space Grotesk' and 'Inter' from Google Fonts in index.css.",
+    "LAYOUT_RULE: Do not use standard 'container' class alone. Use 'container mx-auto px-4 md:px-8 max-w-7xl' to ensure breathing room.",
+    "INTERACTION_RULE: All buttons must have a 'scale-95' active state.",
+    "ACCESSIBILITY: Ensure text-muted-foreground has at least 4.5:1 contrast against bg-background (check zinc-400 vs zinc-950).",
+    "NO_GRADIENT_TEXT: Do not use gradient text for body content. Only for Hero H1 if absolutely necessary for emphasis.",
+    "BORDER_OPACITY: Use border-white/10 or border-white/5 for subtle dividers. Never use full opacity gray borders."
+  ],
+  "universal_guidelines": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition (transition: all).",
+    "You MUST NOT center align the app container.",
+    "Every interaction needs micro-animations.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "Use sonner for toasts."
+  ]
+}
