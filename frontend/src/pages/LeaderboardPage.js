@@ -77,7 +77,7 @@ export function LeaderboardPage() {
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Categories</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
                   <SelectItem value="3D Modeling">3D Modeling</SelectItem>
                   <SelectItem value="Animation">Animation</SelectItem>
                   <SelectItem value="VFX">VFX</SelectItem>
