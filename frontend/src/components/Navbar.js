@@ -69,17 +69,23 @@ export function Navbar() {
                 ) : (
                   <>
                     <Link to="/artists" data-testid="find-talent-link">
-                      <Button variant="ghost">Find Talent</Button>
+                      <Button variant="ghost" className="hover:text-primary">Find Talent</Button>
+                    </Link>
+                    <Link to="/ai-brief" data-testid="ai-brief-link">
+                      <Button variant="ghost" className="gap-2 hover:text-primary">
+                        <Sparkles className="h-4 w-4" />
+                        AI Brief
+                      </Button>
                     </Link>
                     <Link to="/post-job" data-testid="post-job-link">
-                      <Button className="bg-primary hover:bg-primary/90">Post a Job</Button>
+                      <Button className="neon-button">Post a Job</Button>
                     </Link>
                   </>
                 )}
                 <Button 
                   variant="ghost" 
                   onClick={handleLogout}
-                  className="gap-2"
+                  className="gap-2 hover:text-primary"
                   data-testid="logout-button"
                 >
                   <LogOut className="h-4 w-4" />
@@ -89,16 +95,16 @@ export function Navbar() {
             ) : (
               <>
                 <Link to="/artists" data-testid="find-talent-guest-link">
-                  <Button variant="ghost">Find Talent</Button>
+                  <Button variant="ghost" className="hover:text-primary">Find Talent</Button>
                 </Link>
                 <Link to="/jobs" data-testid="browse-jobs-guest-link">
-                  <Button variant="ghost">Browse Jobs</Button>
+                  <Button variant="ghost" className="hover:text-primary">Browse Jobs</Button>
                 </Link>
                 <Link to="/login" data-testid="login-link">
-                  <Button variant="outline">Login</Button>
+                  <Button variant="outline" className="border-primary/30 hover:border-primary">Login</Button>
                 </Link>
                 <Link to="/register" data-testid="get-started-link">
-                  <Button className="bg-primary hover:bg-primary/90 shadow-[0_0_20px_-8px_rgba(59,130,246,0.5)]">Get Started</Button>
+                  <Button className="neon-button">Get Started</Button>
                 </Link>
               </>
             )}
