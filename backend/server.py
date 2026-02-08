@@ -584,29 +584,6 @@ async def get_job_applications(job_id: str, current_user: dict = Depends(get_cur
     
     return results
 
-        metadata={"user_id": current_user["id"], "package": package_id}
-    )
-    
-    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_request)
-    
-    # Create transaction record
-    transaction = PaymentTransaction(
-        session_id=session.session_id,
-        user_id=current_user["id"],
-        amount=amount,
-        currency="usd",
-        payment_status="pending",
-        status="initiated",
-        metadata={"package": package_id}
-    )
-    
-    trans_dict = transaction.model_dump()
-    trans_dict["created_at"] = trans_dict["created_at"].isoformat()
-    trans_dict["updated_at"] = trans_dict["updated_at"].isoformat()
-    
-    await db.payment_transactions.insert_one(trans_dict)
-    
-    return {"url": session.url, "session_id": session.session_id}
 
 @api_router.get("/payments/checkout/status/{session_id}")
 async def get_checkout_status(
