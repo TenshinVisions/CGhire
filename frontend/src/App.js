@@ -18,6 +18,7 @@ import { MessagingPage } from './pages/MessagingPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { SubscriptionPage } from './pages/SubscriptionPage';
 import { ClientDashboard } from './pages/ClientDashboard';
+import { NotificationsPage } from './pages/NotificationsPage';
 import './App.css';
 
 function App() {
@@ -43,6 +44,7 @@ function App() {
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/subscription" element={<SubscriptionPage />} />
             <Route path="/client-dashboard" element={<ClientDashboard />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
           </Routes>
           <Toaster position="top-right" />
         </div>
