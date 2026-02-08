@@ -1354,27 +1354,21 @@ async def get_artist_leaderboard(category: Optional[str] = None, limit: int = 10
     if category:
         query["skills.name"] = category
     
-    # Get top rated artists
+    # Get all artists
     profiles = await db.artist_profiles.find(query, {"_id": 0}).to_list(1000)
     
-    # Sort by average rating and review count
-    profiles_with_ratings = [p for p in profiles if p.get("average_rating")]
-    profiles_with_ratings.sort(
-        key=lambda x: (x.get("average_rating", 0), x.get("review_count", 0)),
-        reverse=True
-    )
-    
-    results = []
-    for profile in profiles_with_ratings[:limit]:
+    # Include all artists, sorted by rating (if they have one)
+    all_artists = []
+    for profile in profiles:
         user = await db.users.find_one({"id": profile["user_id"]}, {"_id": 0})
         if user:
-            # Count completed projects (applications with accepted status)
+            # Count completed projects
             completed = await db.applications.count_documents({
                 "artist_id": profile["user_id"],
                 "status": "accepted"
             })
             
-            results.append(LeaderboardEntry(
+            all_artists.append(LeaderboardEntry(
                 user_id=profile["user_id"],
                 name=user["name"],
                 title=profile.get("title"),
@@ -1384,7 +1378,13 @@ async def get_artist_leaderboard(category: Optional[str] = None, limit: int = 10
                 credibility_score=profile.get("credibility_score")
             ))
     
-    return results
+    # Sort by rating (those with ratings first), then by credibility score
+    all_artists.sort(
+        key=lambda x: (x.average_rating if x.average_rating else 0, x.review_count, x.credibility_score if x.credibility_score else 0),
+        reverse=True
+    )
+    
+    return all_artists[:limit]
 
 @api_router.get("/leaderboard/teams", response_model=List[LeaderboardEntry])
 async def get_team_leaderboard(limit: int = 10):
