@@ -11,6 +11,9 @@ import { ArtistDetailPage } from './pages/ArtistDetailPage';
 import { JobsPage } from './pages/JobsPage';
 import { JobDetailPage } from './pages/JobDetailPage';
 import { PostJobPage } from './pages/PostJobPage';
+import { CreateTeamPage } from './pages/CreateTeamPage';
+import { AIBriefPage } from './pages/AIBriefPage';
+import { PortfolioScoringPage } from './pages/PortfolioScoringPage';
 import './App.css';
 
 function App() {
@@ -29,6 +32,9 @@ function App() {
             <Route path="/jobs" element={<JobsPage />} />
             <Route path="/jobs/:id" element={<JobDetailPage />} />
             <Route path="/post-job" element={<PostJobPage />} />
+            <Route path="/create-team" element={<CreateTeamPage />} />
+            <Route path="/ai-brief" element={<AIBriefPage />} />
+            <Route path="/score-portfolio" element={<PortfolioScoringPage />} />
           </Routes>
           <Toaster position="top-right" />
         </div>
