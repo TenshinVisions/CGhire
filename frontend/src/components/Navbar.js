@@ -37,17 +37,34 @@ export function Navbar() {
                 {user.role === 'artist' ? (
                   <>
                     <Link to="/jobs" data-testid="browse-jobs-link">
-                      <Button variant="ghost" className="gap-2">
+                      <Button variant="ghost" className="gap-2 hover:text-primary">
                         <Briefcase className="h-4 w-4" />
                         Browse Jobs
                       </Button>
                     </Link>
-                    <Link to="/profile" data-testid="my-profile-link">
-                      <Button variant="ghost" className="gap-2">
-                        <User className="h-4 w-4" />
-                        My Profile
-                      </Button>
-                    </Link>
+                    
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="gap-2 hover:text-primary" data-testid="artist-menu">
+                          <User className="h-4 w-4" />
+                          Artist Tools
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-56 bg-zinc-900 border-primary/20">
+                        <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer">
+                          <User className="mr-2 h-4 w-4" />
+                          My Profile
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate('/create-team')} className="cursor-pointer">
+                          <Users className="mr-2 h-4 w-4" />
+                          Create Team
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate('/score-portfolio')} className="cursor-pointer">
+                          <Award className="mr-2 h-4 w-4 text-primary" />
+                          Score Portfolio
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </>
                 ) : (
                   <>
