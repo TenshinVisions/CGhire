@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -7,7 +7,7 @@ import { Card, CardContent } from '../components/ui/card';
 import { Textarea } from '../components/ui/textarea';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { DollarSign, Clock, Calendar, Loader2, Send } from 'lucide-react';
+import { DollarSign, Clock, Calendar, Loader2, Send, CheckCircle2 } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
 
@@ -17,16 +17,24 @@ export function JobDetailPage() {
   const { id } = useParams();
   const { user, getAuthHeader } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
+  const [hasApplied, setHasApplied] = useState(false);
+  const [checkingApplication, setCheckingApplication] = useState(false);
   const [showApplicationForm, setShowApplicationForm] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
   const [proposedRate, setProposedRate] = useState('');
 
   useEffect(() => {
-    fetchJob();
-  }, [id]);
+    if (user) {
+      fetchJob();
+      checkIfApplied();
+    } else {
+      fetchJob();
+    }
+  }, [id, user]);
 
   const fetchJob = async () => {
     try {
@@ -36,6 +44,23 @@ export function JobDetailPage() {
       toast.error('Failed to load job');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const checkIfApplied = async () => {
+    if (!user || user.role !== 'artist') return;
+    
+    setCheckingApplication(true);
+    try {
+      const response = await axios.get(`${API_URL}/applications/my`, {
+        headers: getAuthHeader()
+      });
+      const applied = response.data.some(app => app.job_id === id);
+      setHasApplied(applied);
+    } catch (error) {
+      console.error('Failed to check application status');
+    } finally {
+      setCheckingApplication(false);
     }
   };
 
@@ -69,8 +94,12 @@ export function JobDetailPage() {
       );
       toast.success('Application submitted successfully!');
       setShowApplicationForm(false);
+      setHasApplied(true);
       setCoverLetter('');
       setProposedRate('');
+      
+      // Refresh job to update application count
+      fetchJob();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to submit application');
     } finally {
@@ -95,13 +124,13 @@ export function JobDetailPage() {
   }
 
   return (
-    <div className="min-h-screen py-12 px-4" data-testid="job-detail-page">
+    <div className="min-h-screen py-8 md:py-12 px-4" data-testid="job-detail-page">
       <div className="container mx-auto px-4 md:px-8 max-w-4xl">
         <div className="mb-8">
           <div className="flex items-start justify-between mb-4">
             <div className="flex-1">
               <Badge variant="secondary" className="mb-3">{job.project_type}</Badge>
-              <h1 className="text-4xl md:text-5xl font-bold mb-2" data-testid="job-title">{job.title}</h1>
+              <h1 className="text-3xl md:text-5xl font-bold mb-2" data-testid="job-title">{job.title}</h1>
               <p className="text-muted-foreground">Posted by {job.client_name}</p>
             </div>
           </div>
@@ -159,14 +188,24 @@ export function JobDetailPage() {
           {user?.role === 'artist' && (
             <Card className="bg-zinc-900/50 border-white/10">
               <CardContent className="pt-6">
-                {!showApplicationForm ? (
+                {checkingApplication ? (
+                  <div className="text-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" />
+                  </div>
+                ) : hasApplied ? (
+                  <div className="text-center py-8">
+                    <CheckCircle2 className="h-16 w-16 text-primary mx-auto mb-4" />
+                    <h2 className="text-2xl font-semibold mb-2">Application Submitted</h2>
+                    <p className="text-muted-foreground">You have already applied to this job. The client will review your application.</p>
+                  </div>
+                ) : !showApplicationForm ? (
                   <div className="text-center py-8">
                     <h2 className="text-2xl font-semibold mb-4">Interested in this project?</h2>
                     <p className="text-muted-foreground mb-6">Submit your application and showcase your skills</p>
                     <Button 
                       size="lg"
                       onClick={() => setShowApplicationForm(true)}
-                      className="bg-accent hover:bg-accent/90"
+                      className="neon-button"
                       data-testid="apply-button"
                     >
                       Apply Now
@@ -206,7 +245,7 @@ export function JobDetailPage() {
                       <Button
                         onClick={handleApply}
                         disabled={applying}
-                        className="flex-1 bg-primary hover:bg-primary/90"
+                        className="flex-1 neon-button"
                         data-testid="submit-application-button"
                       >
                         {applying ? (
