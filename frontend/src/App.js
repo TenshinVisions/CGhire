@@ -48,6 +48,9 @@ function App() {
             <Route path="/subscription" element={<SubscriptionPage />} />
             <Route path="/client-dashboard" element={<ClientDashboard />} />
             <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/my-applications" element={<MyApplicationsPage />} />
+            <Route path="/saved-jobs" element={<SavedJobsPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           </Routes>
           <Toaster position="top-right" />
         </div>
