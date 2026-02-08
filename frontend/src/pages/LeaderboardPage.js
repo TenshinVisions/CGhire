@@ -14,7 +14,7 @@ const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
 export function LeaderboardPage() {
   const [artists, setArtists] = useState([]);
   const [teams, setTeams] = useState([]);
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState('all');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
