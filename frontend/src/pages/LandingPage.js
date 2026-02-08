@@ -53,7 +53,7 @@ export function LandingPage() {
             </div>
             
             <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.1] mb-6" data-testid="hero-heading">
-              Hire Elite <span className="text-primary">CG Talent</span> for Your Next Project
+              Hire Elite <span className="neon-text">CG Talent</span> for Your Next Project
             </h1>
             
             <p className="text-lg md:text-xl leading-relaxed text-muted-foreground mb-12 max-w-2xl mx-auto">
