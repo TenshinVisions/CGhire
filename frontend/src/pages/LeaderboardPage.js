@@ -72,7 +72,7 @@ export function LeaderboardPage() {
           <TabsContent value="artists" className="space-y-6">
             <div className="flex justify-center mb-6">
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger className="w-full md:w-64 bg-zinc-900/50 border-border">
+                <SelectTrigger className="w-full md:w-64 bg-zinc-900/50 border-border" data-testid="category-filter">
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
