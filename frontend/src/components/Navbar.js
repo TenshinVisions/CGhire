@@ -118,6 +118,15 @@ export function Navbar() {
                           <User className="mr-2 h-4 w-4" />
                           My Profile
                         </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate('/my-applications')} className="cursor-pointer">
+                          <Briefcase className="mr-2 h-4 w-4" />
+                          My Applications
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate('/saved-jobs')} className="cursor-pointer">
+                          <Bookmark className="mr-2 h-4 w-4" />
+                          Saved Jobs
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => navigate('/create-team')} className="cursor-pointer">
                           <Users className="mr-2 h-4 w-4" />
                           Create Team
