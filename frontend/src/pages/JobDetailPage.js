@@ -22,6 +22,7 @@ export function JobDetailPage() {
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [hasApplied, setHasApplied] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
   const [checkingApplication, setCheckingApplication] = useState(false);
   const [showApplicationForm, setShowApplicationForm] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
@@ -31,6 +32,7 @@ export function JobDetailPage() {
     if (user) {
       fetchJob();
       checkIfApplied();
+      checkIfSaved();
     } else {
       fetchJob();
     }
