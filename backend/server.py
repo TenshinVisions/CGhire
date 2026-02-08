@@ -1387,10 +1387,10 @@ async def get_artist_leaderboard(category: Optional[str] = None, limit: int = 10
                 user_id=profile["user_id"],
                 name=user["name"],
                 title=profile.get("title"),
-                average_rating=profile.get("average_rating", 0),
-                review_count=profile.get("review_count", 0),
+                average_rating=float(profile.get("average_rating") or 0),
+                review_count=int(profile.get("review_count") or 0),
                 projects_completed=completed,
-                credibility_score=profile.get("credibility_score")
+                credibility_score=float(profile.get("credibility_score")) if profile.get("credibility_score") else None
             ))
     
     # Sort by rating (those with ratings first), then by credibility score
