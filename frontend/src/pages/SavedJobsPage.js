@@ -152,12 +152,8 @@ export function SavedJobsPage() {
                   </div>
                 </CardContent>
               </Card>
-                    ))
-                  }
-                </div>
-              </TabsContent>
             ))}
-          </Tabs>
+          </div>
         )}
       </div>
     </div>
