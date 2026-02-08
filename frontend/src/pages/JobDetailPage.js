@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -17,7 +17,6 @@ export function JobDetailPage() {
   const { id } = useParams();
   const { user, getAuthHeader } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
@@ -29,12 +28,10 @@ export function JobDetailPage() {
   const [proposedRate, setProposedRate] = useState('');
 
   useEffect(() => {
+    fetchJob();
     if (user) {
-      fetchJob();
       checkIfApplied();
       checkIfSaved();
-    } else {
-      fetchJob();
     }
   }, [id, user]);
 
@@ -53,7 +50,18 @@ export function JobDetailPage() {
     if (!user || user.role !== 'artist') return;
     
     setCheckingApplication(true);
-
+    try {
+      const response = await axios.get(`${API_URL}/applications/my`, {
+        headers: getAuthHeader()
+      });
+      const applied = response.data.some(app => app.job_id === id);
+      setHasApplied(applied);
+    } catch (error) {
+      console.error('Failed to check application status');
+    } finally {
+      setCheckingApplication(false);
+    }
+  };
 
   const checkIfSaved = async () => {
     if (!user) return;
@@ -91,19 +99,6 @@ export function JobDetailPage() {
       }
     } catch (error) {
       toast.error('Failed to save job');
-    }
-  };
-
-    try {
-      const response = await axios.get(`${API_URL}/applications/my`, {
-        headers: getAuthHeader()
-      });
-      const applied = response.data.some(app => app.job_id === id);
-      setHasApplied(applied);
-    } catch (error) {
-      console.error('Failed to check application status');
-    } finally {
-      setCheckingApplication(false);
     }
   };
 
