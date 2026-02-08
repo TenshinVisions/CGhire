@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 
 class CGHireAPITester:
-    def __init__(self, base_url="https://pipeline-hiring.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://freelance-mvp.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
         self.artist_token = None
@@ -331,7 +331,7 @@ class CGHireAPITester:
         # Test creating checkout session
         session_data = {
             "package_id": "project_small",
-            "origin_url": "https://pipeline-hiring.preview.emergentagent.com"
+            "origin_url": "https://freelance-mvp.preview.emergentagent.com"
         }
         
         success, response = self.run_test(
