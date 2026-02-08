@@ -24,8 +24,9 @@ export function LeaderboardPage() {
   const fetchLeaderboards = async () => {
     setLoading(true);
     try {
+      const categoryParam = (category && category !== 'all') ? `?category=${category}` : '';
       const [artistsRes, teamsRes] = await Promise.all([
-        axios.get(`${API_URL}/leaderboard/artists${category ? `?category=${category}` : ''}`),
+        axios.get(`${API_URL}/leaderboard/artists${categoryParam}`),
         axios.get(`${API_URL}/leaderboard/teams`)
       ]);
       setArtists(artistsRes.data);
