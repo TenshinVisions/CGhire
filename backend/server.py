@@ -773,6 +773,65 @@ async def get_my_applications(current_user: dict = Depends(get_current_user)):
     
     return results
 
+# Accept/Reject Application Routes
+class ApplicationStatusUpdate(BaseModel):
+    status: Literal["accepted", "rejected"]
+
+@api_router.patch("/applications/{application_id}/status")
+async def update_application_status(
+    application_id: str,
+    status_update: ApplicationStatusUpdate,
+    current_user: dict = Depends(get_current_user)
+):
+    """Accept or reject an application - only job owner can do this"""
+    if current_user["role"] != "client":
+        raise HTTPException(status_code=403, detail="Only clients can update application status")
+    
+    # Find the application
+    application = await db.applications.find_one({"id": application_id}, {"_id": 0})
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+    
+    # Verify the job belongs to this client
+    job = await db.jobs.find_one({"id": application["job_id"]}, {"_id": 0})
+    if not job or job["client_id"] != current_user["id"]:
+        raise HTTPException(status_code=403, detail="Not authorized to update this application")
+    
+    # Update application status
+    await db.applications.update_one(
+        {"id": application_id},
+        {"$set": {"status": status_update.status}}
+    )
+    
+    # Get artist info for notification
+    artist = await db.users.find_one({"id": application["artist_id"]}, {"_id": 0})
+    
+    # Create notification for artist
+    notif_message = f"Your application for '{job['title']}' has been {status_update.status}!"
+    notification = Notification(
+        user_id=application["artist_id"],
+        type="application_received",
+        title="Application Update",
+        message=notif_message,
+        link=f"/my-applications"
+    )
+    notif_dict = notification.model_dump()
+    notif_dict["created_at"] = notif_dict["created_at"].isoformat()
+    await db.notifications.insert_one(notif_dict)
+    
+    # If accepted, update job status to in_progress
+    if status_update.status == "accepted":
+        await db.jobs.update_one(
+            {"id": application["job_id"]},
+            {"$set": {"status": "in_progress"}}
+        )
+    
+    return {
+        "message": f"Application {status_update.status}",
+        "application_id": application_id,
+        "status": status_update.status
+    }
+
 # Stripe Payment Routes
 @api_router.post("/payments/checkout/session")
 async def create_checkout_session(
