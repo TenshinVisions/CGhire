@@ -946,6 +946,456 @@ Consider: portfolio diversity, technical skill, presentation quality, consistenc
         raise HTTPException(status_code=500, detail=f"Failed to score portfolio: {str(e)}")
 
 
+# ============== PHASE 3: MESSAGING SYSTEM ==============
+
+class Message(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    conversation_id: str
+    sender_id: str
+    receiver_id: str
+    message: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    read: bool = False
+
+class MessageCreate(BaseModel):
+    receiver_id: str
+    message: str
+    job_id: Optional[str] = None
+
+class MessageResponse(Message):
+    sender_name: str
+    receiver_name: str
+
+class Conversation(BaseModel):
+    id: str
+    participants: List[str]
+    last_message: str
+    last_message_time: datetime
+    unread_count: int
+    job_id: Optional[str] = None
+
+@api_router.post("/messages", response_model=MessageResponse)
+async def send_message(msg_data: MessageCreate, current_user: dict = Depends(get_current_user)):
+    # Create or get conversation
+    participants = sorted([current_user["id"], msg_data.receiver_id])
+    conversation_id = f"conv_{'_'.join(participants)}"
+    
+    message = Message(
+        conversation_id=conversation_id,
+        sender_id=current_user["id"],
+        receiver_id=msg_data.receiver_id,
+        message=msg_data.message
+    )
+    
+    msg_dict = message.model_dump()
+    msg_dict["created_at"] = msg_dict["created_at"].isoformat()
+    
+    await db.messages.insert_one(msg_dict)
+    
+    # Update or create conversation
+    await db.conversations.update_one(
+        {"id": conversation_id},
+        {
+            "$set": {
+                "participants": participants,
+                "last_message": msg_data.message[:100],
+                "last_message_time": datetime.now(timezone.utc).isoformat(),
+                "job_id": msg_data.job_id
+            },
+            "$inc": {"unread_count": 1}
+        },
+        upsert=True
+    )
+    
+    # Get sender and receiver names
+    sender = await db.users.find_one({"id": current_user["id"]}, {"_id": 0})
+    receiver = await db.users.find_one({"id": msg_data.receiver_id}, {"_id": 0})
+    
+    return MessageResponse(
+        **message.model_dump(),
+        sender_name=sender["name"],
+        receiver_name=receiver["name"] if receiver else "Unknown"
+    )
+
+@api_router.get("/conversations", response_model=List[Conversation])
+async def get_conversations(current_user: dict = Depends(get_current_user)):
+    convs = await db.conversations.find(
+        {"participants": current_user["id"]},
+        {"_id": 0}
+    ).to_list(100)
+    
+    results = []
+    for conv in convs:
+        conv["last_message_time"] = datetime.fromisoformat(conv["last_message_time"])
+        results.append(Conversation(**conv))
+    
+    return results
+
+@api_router.get("/messages/{conversation_id}", response_model=List[MessageResponse])
+async def get_messages(conversation_id: str, current_user: dict = Depends(get_current_user)):
+    messages = await db.messages.find(
+        {"conversation_id": conversation_id},
+        {"_id": 0}
+    ).sort("created_at", 1).to_list(1000)
+    
+    # Mark as read
+    await db.messages.update_many(
+        {"conversation_id": conversation_id, "receiver_id": current_user["id"]},
+        {"$set": {"read": True}}
+    )
+    
+    results = []
+    for msg in messages:
+        sender = await db.users.find_one({"id": msg["sender_id"]}, {"_id": 0})
+        receiver = await db.users.find_one({"id": msg["receiver_id"]}, {"_id": 0})
+        
+        msg["created_at"] = datetime.fromisoformat(msg["created_at"])
+        results.append(MessageResponse(
+            **msg,
+            sender_name=sender["name"] if sender else "Unknown",
+            receiver_name=receiver["name"] if receiver else "Unknown"
+        ))
+    
+    return results
+
+
+# ============== PHASE 3: REVIEW & RATING SYSTEM ==============
+
+class ReviewCreate(BaseModel):
+    reviewee_id: str
+    job_id: str
+    rating: float = Field(ge=1, le=5)
+    communication_rating: float = Field(ge=1, le=5)
+    quality_rating: float = Field(ge=1, le=5)
+    timeliness_rating: float = Field(ge=1, le=5)
+    professionalism_rating: float = Field(ge=1, le=5)
+    comment: str
+
+class Review(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    reviewer_id: str
+    reviewee_id: str
+    job_id: str
+    rating: float
+    communication_rating: float
+    quality_rating: float
+    timeliness_rating: float
+    professionalism_rating: float
+    comment: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ReviewResponse(Review):
+    reviewer_name: str
+    job_title: str
+
+@api_router.post("/reviews", response_model=Review)
+async def create_review(review_data: ReviewCreate, current_user: dict = Depends(get_current_user)):
+    # Check if already reviewed
+    existing = await db.reviews.find_one({
+        "reviewer_id": current_user["id"],
+        "reviewee_id": review_data.reviewee_id,
+        "job_id": review_data.job_id
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Already reviewed")
+    
+    review = Review(
+        reviewer_id=current_user["id"],
+        **review_data.model_dump()
+    )
+    
+    review_dict = review.model_dump()
+    review_dict["created_at"] = review_dict["created_at"].isoformat()
+    
+    await db.reviews.insert_one(review_dict)
+    
+    # Update average ratings for reviewee
+    reviews = await db.reviews.find({"reviewee_id": review_data.reviewee_id}, {"_id": 0}).to_list(1000)
+    avg_rating = sum(r["rating"] for r in reviews) / len(reviews)
+    review_count = len(reviews)
+    
+    # Update artist/team profile with average rating
+    await db.artist_profiles.update_one(
+        {"user_id": review_data.reviewee_id},
+        {"$set": {"average_rating": avg_rating, "review_count": review_count}}
+    )
+    
+    return review
+
+@api_router.get("/reviews/{user_id}", response_model=List[ReviewResponse])
+async def get_reviews(user_id: str):
+    reviews = await db.reviews.find({"reviewee_id": user_id}, {"_id": 0}).to_list(100)
+    
+    results = []
+    for review in reviews:
+        reviewer = await db.users.find_one({"id": review["reviewer_id"]}, {"_id": 0})
+        job = await db.jobs.find_one({"id": review["job_id"]}, {"_id": 0})
+        
+        review["created_at"] = datetime.fromisoformat(review["created_at"])
+        results.append(ReviewResponse(
+            **review,
+            reviewer_name=reviewer["name"] if reviewer else "Anonymous",
+            job_title=job["title"] if job else "Unknown Project"
+        ))
+    
+    return results
+
+
+# ============== PHASE 3: LEADERBOARDS ==============
+
+class LeaderboardEntry(BaseModel):
+    user_id: str
+    name: str
+    title: Optional[str]
+    average_rating: float
+    review_count: int
+    projects_completed: int
+    credibility_score: Optional[float] = None
+    team_name: Optional[str] = None
+
+@api_router.get("/leaderboard/artists", response_model=List[LeaderboardEntry])
+async def get_artist_leaderboard(category: Optional[str] = None, limit: int = 10):
+    query = {}
+    if category:
+        query["skills.name"] = category
+    
+    # Get top rated artists
+    profiles = await db.artist_profiles.find(query, {"_id": 0}).to_list(1000)
+    
+    # Sort by average rating and review count
+    profiles_with_ratings = [p for p in profiles if p.get("average_rating")]
+    profiles_with_ratings.sort(
+        key=lambda x: (x.get("average_rating", 0), x.get("review_count", 0)),
+        reverse=True
+    )
+    
+    results = []
+    for profile in profiles_with_ratings[:limit]:
+        user = await db.users.find_one({"id": profile["user_id"]}, {"_id": 0})
+        if user:
+            # Count completed projects (applications with accepted status)
+            completed = await db.applications.count_documents({
+                "artist_id": profile["user_id"],
+                "status": "accepted"
+            })
+            
+            results.append(LeaderboardEntry(
+                user_id=profile["user_id"],
+                name=user["name"],
+                title=profile.get("title"),
+                average_rating=profile.get("average_rating", 0),
+                review_count=profile.get("review_count", 0),
+                projects_completed=completed,
+                credibility_score=profile.get("credibility_score")
+            ))
+    
+    return results
+
+@api_router.get("/leaderboard/teams", response_model=List[LeaderboardEntry])
+async def get_team_leaderboard(limit: int = 10):
+    teams = await db.teams.find({}, {"_id": 0}).to_list(1000)
+    
+    teams_with_data = []
+    for team in teams:
+        # Get team stats
+        team_reviews = await db.reviews.find({"reviewee_id": team["user_id"]}, {"_id": 0}).to_list(1000)
+        
+        if team_reviews:
+            avg_rating = sum(r["rating"] for r in team_reviews) / len(team_reviews)
+            
+            completed = await db.team_applications.count_documents({
+                "team_id": team["id"],
+                "status": "accepted"
+            })
+            
+            user = await db.users.find_one({"id": team["user_id"]}, {"_id": 0})
+            if user:
+                teams_with_data.append({
+                    "team": team,
+                    "avg_rating": avg_rating,
+                    "review_count": len(team_reviews),
+                    "completed": completed,
+                    "user": user
+                })
+    
+    # Sort by rating
+    teams_with_data.sort(key=lambda x: (x["avg_rating"], x["review_count"]), reverse=True)
+    
+    results = []
+    for item in teams_with_data[:limit]:
+        results.append(LeaderboardEntry(
+            user_id=item["team"]["user_id"],
+            name=item["user"]["name"],
+            team_name=item["team"]["team_name"],
+            title=None,
+            average_rating=item["avg_rating"],
+            review_count=item["review_count"],
+            projects_completed=item["completed"]
+        ))
+    
+    return results
+
+
+# ============== PHASE 3: AI SMART MATCHING ==============
+
+class MatchedArtist(BaseModel):
+    user_id: str
+    name: str
+    title: str
+    match_score: float
+    match_reason: str
+    skills: List[str]
+    hourly_rate: Optional[float]
+    average_rating: Optional[float]
+    availability: str
+
+@api_router.post("/ai/match-artists/{job_id}", response_model=List[MatchedArtist])
+async def match_artists_to_job(job_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "client":
+        raise HTTPException(status_code=403, detail="Only clients can use matching")
+    
+    # Get job details
+    job = await db.jobs.find_one({"id": job_id}, {"_id": 0})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    # Get all artists
+    artists = await db.artist_profiles.find({}, {"_id": 0}).to_list(1000)
+    
+    try:
+        llm_key = os.environ.get('EMERGENT_LLM_KEY')
+        chat = LlmChat(
+            api_key=llm_key,
+            session_id=f"match_{job_id}_{uuid.uuid4()}",
+            system_message="You are an expert CG talent matcher. Analyze job requirements and artist profiles to find the best matches."
+        )
+        chat.with_model("openai", "gpt-4o")
+        
+        # Prepare artist summaries
+        artist_summaries = []
+        for artist in artists[:20]:  # Limit to top 20 for API efficiency
+            user = await db.users.find_one({"id": artist["user_id"]}, {"_id": 0})
+            if user:
+                artist_summaries.append({
+                    "user_id": artist["user_id"],
+                    "name": user["name"],
+                    "title": artist.get("title", "CG Artist"),
+                    "skills": [s["name"] for s in artist.get("skills", [])],
+                    "tools": artist.get("tools", []),
+                    "experience_years": artist.get("experience_years", 0),
+                    "availability": artist.get("availability", "unknown"),
+                    "hourly_rate": artist.get("hourly_rate"),
+                    "average_rating": artist.get("average_rating"),
+                    "credibility_score": artist.get("credibility_score")
+                })
+        
+        prompt = f"""
+Job Details:
+Title: {job["title"]}
+Type: {job["project_type"]}
+Required Skills: {', '.join(job["required_skills"])}
+Description: {job["description"]}
+
+Available Artists (sample of {len(artist_summaries)}):
+{json.dumps(artist_summaries, indent=2)}
+
+Analyze and return the top 5 best matching artists in this exact JSON format:
+{{
+    "matches": [
+        {{
+            "user_id": "artist_user_id",
+            "match_score": 95.5,
+            "match_reason": "Specific reason why this artist is a great match (1 sentence)"
+        }}
+    ]
+}}
+
+Consider: skill match, experience level, availability, ratings, and relevance of past work.
+"""
+        
+        import json
+        user_message = UserMessage(text=prompt)
+        response = await chat.send_message(user_message)
+        
+        # Parse AI response
+        response_text = response.strip()
+        if response_text.startswith("```json"):
+            response_text = response_text[7:]
+        if response_text.startswith("```"):
+            response_text = response_text[3:]
+        if response_text.endswith("```"):
+            response_text = response_text[:-3]
+        
+        matches_data = json.loads(response_text.strip())
+        
+        # Build response with full artist details
+        results = []
+        for match in matches_data.get("matches", [])[:5]:
+            artist = next((a for a in artist_summaries if a["user_id"] == match["user_id"]), None)
+            if artist:
+                results.append(MatchedArtist(
+                    user_id=artist["user_id"],
+                    name=artist["name"],
+                    title=artist["title"],
+                    match_score=match["match_score"],
+                    match_reason=match["match_reason"],
+                    skills=artist["skills"][:5],
+                    hourly_rate=artist.get("hourly_rate"),
+                    average_rating=artist.get("average_rating"),
+                    availability=artist["availability"]
+                ))
+        
+        return results
+    
+    except Exception as e:
+        logger.error(f"AI matching error: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to match artists: {str(e)}")
+
+
+# ============== PHASE 3: NOTIFICATIONS ==============
+
+class Notification(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    type: Literal["job_match", "application_received", "message", "review", "team_invite"]
+    title: str
+    message: str
+    link: Optional[str] = None
+    read: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+@api_router.get("/notifications", response_model=List[Notification])
+async def get_notifications(current_user: dict = Depends(get_current_user)):
+    notifs = await db.notifications.find(
+        {"user_id": current_user["id"]},
+        {"_id": 0}
+    ).sort("created_at", -1).limit(50).to_list(50)
+    
+    results = []
+    for notif in notifs:
+        notif["created_at"] = datetime.fromisoformat(notif["created_at"])
+        results.append(Notification(**notif))
+    
+    return results
+
+@api_router.post("/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, current_user: dict = Depends(get_current_user)):
+    await db.notifications.update_one(
+        {"id": notification_id, "user_id": current_user["id"]},
+        {"$set": {"read": True}}
+    )
+    return {"status": "success"}
+
+@api_router.get("/notifications/unread/count")
+async def get_unread_count(current_user: dict = Depends(get_current_user)):
+    count = await db.notifications.count_documents({
+        "user_id": current_user["id"],
+        "read": False
+    })
+    return {"unread_count": count}
+
+
+
 
 
 app.include_router(api_router)
