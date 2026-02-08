@@ -84,43 +84,43 @@ export function MessagingPage() {
 
   if (!user) {
     return (
-      <div className=\"min-h-screen flex items-center justify-center\">
-        <p className=\"text-muted-foreground\">Please login to access messages</p>
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-muted-foreground">Please login to access messages</p>
       </div>
     );
   }
 
   return (
-    <div className=\"min-h-screen py-12 px-4\" data-testid=\"messaging-page\">
-      <div className=\"container mx-auto px-4 md:px-8 max-w-7xl\">
-        <div className=\"mb-8\">
-          <h1 className=\"text-4xl md:text-5xl font-bold mb-2\">
-            <span className=\"neon-text\">Messages</span>
+    <div className="min-h-screen py-12 px-4" data-testid="messaging-page">
+      <div className="container mx-auto px-4 md:px-8 max-w-7xl">
+        <div className="mb-8">
+          <h1 className="text-4xl md:text-5xl font-bold mb-2">
+            <span className="neon-text">Messages</span>
           </h1>
-          <p className=\"text-muted-foreground\">Communicate with clients and artists</p>
+          <p className="text-muted-foreground">Communicate with clients and artists</p>
         </div>
 
-        <div className=\"grid grid-cols-1 md:grid-cols-3 gap-6 h-[600px]\">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[600px]">
           {/* Conversations List */}
-          <Card className=\"neon-border bg-zinc-900/50\">
+          <Card className="neon-border bg-zinc-900/50">
             <CardHeader>
-              <CardTitle className=\"text-primary flex items-center gap-2\">
-                <MessageCircle className=\"h-5 w-5\" />
+              <CardTitle className="text-primary flex items-center gap-2">
+                <MessageCircle className="h-5 w-5" />
                 Conversations
               </CardTitle>
             </CardHeader>
-            <CardContent className=\"p-0\">
-              <ScrollArea className=\"h-[500px]\">
+            <CardContent className="p-0">
+              <ScrollArea className="h-[500px]">
                 {loading ? (
-                  <div className=\"flex justify-center py-8\">
-                    <Loader2 className=\"h-6 w-6 animate-spin text-primary\" />
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   </div>
                 ) : conversations.length === 0 ? (
-                  <div className=\"text-center py-8 text-muted-foreground\">
+                  <div className="text-center py-8 text-muted-foreground">
                     No conversations yet
                   </div>
                 ) : (
-                  <div className=\"space-y-2 p-4\">
+                  <div className="space-y-2 p-4">
                     {conversations.map((conv) => (
                       <div
                         key={conv.id}
@@ -132,17 +132,17 @@ export function MessagingPage() {
                         }`}
                         data-testid={`conversation-${conv.id}`}
                       >
-                        <div className=\"flex justify-between items-start mb-2\">
-                          <div className=\"font-semibold\">
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="font-semibold">
                             {conv.participants.find(p => p !== user.id)}
                           </div>
                           {conv.unread_count > 0 && (
-                            <Badge className=\"bg-primary text-primary-foreground\">
+                            <Badge className="bg-primary text-primary-foreground">
                               {conv.unread_count}
                             </Badge>
                           )}
                         </div>
-                        <p className=\"text-sm text-muted-foreground line-clamp-1\">
+                        <p className="text-sm text-muted-foreground line-clamp-1">
                           {conv.last_message}
                         </p>
                       </div>
@@ -154,21 +154,21 @@ export function MessagingPage() {
           </Card>
 
           {/* Messages Area */}
-          <Card className=\"md:col-span-2 neon-border bg-zinc-900/50\">
+          <Card className="md:col-span-2 neon-border bg-zinc-900/50">
             <CardHeader>
-              <CardTitle className=\"text-primary\">
+              <CardTitle className="text-primary">
                 {selectedConv ? 'Chat' : 'Select a conversation'}
               </CardTitle>
             </CardHeader>
-            <CardContent className=\"flex flex-col h-[500px]\">
+            <CardContent className="flex flex-col h-[500px]">
               {!selectedConv ? (
-                <div className=\"flex-1 flex items-center justify-center text-muted-foreground\">
+                <div className="flex-1 flex items-center justify-center text-muted-foreground">
                   Select a conversation to start messaging
                 </div>
               ) : (
                 <>
-                  <ScrollArea className=\"flex-1 pr-4 mb-4\">
-                    <div className=\"space-y-4\">
+                  <ScrollArea className="flex-1 pr-4 mb-4">
+                    <div className="space-y-4">
                       {messages.map((msg) => (
                         <div
                           key={msg.id}
@@ -184,11 +184,11 @@ export function MessagingPage() {
                                 : 'bg-zinc-900 border border-border'
                             }`}
                           >
-                            <div className=\"text-xs opacity-70 mb-1\">
+                            <div className="text-xs opacity-70 mb-1">
                               {msg.sender_name}
                             </div>
-                            <p className=\"text-sm\">{msg.message}</p>
-                            <div className=\"text-xs opacity-70 mt-1\">
+                            <p className="text-sm">{msg.message}</p>
+                            <div className="text-xs opacity-70 mt-1">
                               {new Date(msg.created_at).toLocaleTimeString()}
                             </div>
                           </div>
@@ -197,25 +197,25 @@ export function MessagingPage() {
                     </div>
                   </ScrollArea>
 
-                  <div className=\"flex gap-2\">
+                  <div className="flex gap-2">
                     <Input
-                      placeholder=\"Type your message...\"
+                      placeholder="Type your message..."
                       value={newMessage}
                       onChange={(e) => setNewMessage(e.target.value)}
                       onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                      className=\"bg-zinc-900/50 border-border flex-1\"
-                      data-testid=\"message-input\"
+                      className="bg-zinc-900/50 border-border flex-1"
+                      data-testid="message-input"
                     />
                     <Button
                       onClick={handleSend}
                       disabled={sending || !newMessage.trim()}
-                      className=\"neon-button\"
-                      data-testid=\"send-button\"
+                      className="neon-button"
+                      data-testid="send-button"
                     >
                       {sending ? (
-                        <Loader2 className=\"h-4 w-4 animate-spin\" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Send className=\"h-4 w-4\" />
+                        <Send className="h-4 w-4" />
                       )}
                     </Button>
                   </div>
