@@ -1,7 +1,14 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from './ui/button';
 import { useAuth } from '../contexts/AuthContext';
-import { LogOut, User, Briefcase } from 'lucide-react';
+import { LogOut, User, Briefcase, Users, Sparkles, Award } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
 
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -13,7 +20,7 @@ export function Navbar() {
   };
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-xl">
+    <nav className="sticky top-0 z-50 border-b border-primary/20 bg-black/90 backdrop-blur-xl neon-glow">
       <div className="container mx-auto px-4 md:px-8 max-w-7xl">
         <div className="flex h-16 items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
