@@ -1111,9 +1111,6 @@ async def process_subscription_upgrade(
     return {"status": "pending"}
 
 
-        raise HTTPException(status_code=500, detail=f"Failed to score portfolio: {str(e)}")
-
-
 # ============== PHASE 3: MESSAGING SYSTEM ==============
 
 class Message(BaseModel):
