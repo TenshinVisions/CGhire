@@ -88,6 +88,8 @@ class ArtistProfile(BaseModel):
     availability: Literal["available", "busy", "unavailable"] = "available"
     credibility_score: Optional[float] = None
     credibility_badge: Optional[str] = None
+    average_rating: Optional[float] = None
+    review_count: Optional[int] = 0
 
 class ArtistProfileResponse(ArtistProfile):
     user: User
