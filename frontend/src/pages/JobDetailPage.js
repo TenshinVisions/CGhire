@@ -53,6 +53,47 @@ export function JobDetailPage() {
     if (!user || user.role !== 'artist') return;
     
     setCheckingApplication(true);
+
+
+  const checkIfSaved = async () => {
+    if (!user) return;
+    
+    try {
+      const response = await axios.get(`${API_URL}/saved-jobs/check/${id}`, {
+        headers: getAuthHeader()
+      });
+      setIsSaved(response.data.is_saved);
+    } catch (error) {
+      console.error('Failed to check if saved');
+    }
+  };
+
+  const handleToggleSave = async () => {
+    if (!user) {
+      toast.error('Please login to save jobs');
+      navigate('/login');
+      return;
+    }
+
+    try {
+      if (isSaved) {
+        await axios.delete(`${API_URL}/saved-jobs/${id}`, {
+          headers: getAuthHeader()
+        });
+        setIsSaved(false);
+        toast.success('Job removed from saved');
+      } else {
+        await axios.post(`${API_URL}/saved-jobs/${id}`, {}, {
+          headers: getAuthHeader()
+        });
+        setIsSaved(true);
+        toast.success('Job saved successfully');
+      }
+    } catch (error) {
+      toast.error('Failed to save job');
+    }
+  };
+
     try {
       const response = await axios.get(`${API_URL}/applications/my`, {
         headers: getAuthHeader()
