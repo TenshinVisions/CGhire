@@ -301,10 +301,172 @@ async def reset_password(reset_data: PasswordReset):
         raise HTTPException(status_code=400, detail="Invalid reset token")
 
 
-async def root():
-    return {"message": "CGHire API"}
+# ============== EMAIL VERIFICATION REGISTRATION ==============
 
-# Auth Routes
+class EmailVerificationRequest(BaseModel):
+    email: EmailStr
+    name: str
+    password: str
+    role: Literal["artist", "client"]
+
+class VerifyEmailRequest(BaseModel):
+    email: EmailStr
+    code: str
+
+class PendingVerification(BaseModel):
+    email: str
+    name: str
+    password: str
+    role: str
+    code: str
+    expires_at: datetime
+
+@api_router.post("/auth/request-verification")
+async def request_verification(user_data: EmailVerificationRequest):
+    """Step 1: Request email verification - sends code to email"""
+    # Check if user already exists
+    existing = await db.users.find_one({"email": user_data.email}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Generate verification code
+    code = generate_verification_code()
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    
+    # Store pending verification
+    pending_doc = {
+        "email": user_data.email,
+        "name": user_data.name,
+        "password": hash_password(user_data.password),
+        "role": user_data.role,
+        "code": code,
+        "expires_at": expires_at.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Upsert - replace if exists
+    await db.pending_verifications.update_one(
+        {"email": user_data.email},
+        {"$set": pending_doc},
+        upsert=True
+    )
+    
+    # Send email
+    email_sent = send_verification_email(user_data.email, code)
+    
+    return {
+        "message": "Verification code sent to your email",
+        "email": user_data.email,
+        "email_sent": email_sent,
+        # For testing without SendGrid - remove in production
+        "debug_code": code if not SENDGRID_API_KEY else None
+    }
+
+@api_router.post("/auth/verify-email", response_model=TokenResponse)
+async def verify_email(verify_data: VerifyEmailRequest):
+    """Step 2: Verify code and complete registration"""
+    # Find pending verification
+    pending = await db.pending_verifications.find_one(
+        {"email": verify_data.email},
+        {"_id": 0}
+    )
+    
+    if not pending:
+        raise HTTPException(status_code=400, detail="No pending verification found. Please register again.")
+    
+    # Check if expired
+    expires_at = datetime.fromisoformat(pending["expires_at"])
+    if datetime.now(timezone.utc) > expires_at:
+        # Delete expired verification
+        await db.pending_verifications.delete_one({"email": verify_data.email})
+        raise HTTPException(status_code=400, detail="Verification code expired. Please register again.")
+    
+    # Check code
+    if pending["code"] != verify_data.code:
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+    
+    # Create user
+    user_id = str(uuid.uuid4())
+    
+    user_doc = {
+        "id": user_id,
+        "email": pending["email"],
+        "name": pending["name"],
+        "role": pending["role"],
+        "password": pending["password"],
+        "is_team": False,
+        "email_verified": True,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    # Create empty profile for artists
+    if pending["role"] == "artist":
+        profile_doc = {
+            "user_id": user_id,
+            "bio": None,
+            "title": None,
+            "skills": [],
+            "tools": [],
+            "experience_years": None,
+            "hourly_rate": None,
+            "portfolio": [],
+            "availability": "available"
+        }
+        await db.artist_profiles.insert_one(profile_doc)
+    
+    # Delete pending verification
+    await db.pending_verifications.delete_one({"email": verify_data.email})
+    
+    # Generate token
+    token = create_access_token({"sub": user_id})
+    
+    user_response = User(
+        id=user_id,
+        email=user_doc["email"],
+        name=user_doc["name"],
+        role=user_doc["role"],
+        created_at=datetime.fromisoformat(user_doc["created_at"]),
+        is_team=False
+    )
+    
+    return TokenResponse(access_token=token, user=user_response)
+
+@api_router.post("/auth/resend-verification")
+async def resend_verification(email_data: PasswordResetRequest):
+    """Resend verification code"""
+    pending = await db.pending_verifications.find_one(
+        {"email": email_data.email},
+        {"_id": 0}
+    )
+    
+    if not pending:
+        raise HTTPException(status_code=400, detail="No pending registration found")
+    
+    # Generate new code
+    code = generate_verification_code()
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    
+    await db.pending_verifications.update_one(
+        {"email": email_data.email},
+        {"$set": {
+            "code": code,
+            "expires_at": expires_at.isoformat()
+        }}
+    )
+    
+    # Send email
+    email_sent = send_verification_email(email_data.email, code)
+    
+    return {
+        "message": "New verification code sent",
+        "email_sent": email_sent,
+        "debug_code": code if not SENDGRID_API_KEY else None
+    }
+
+
+# Legacy register endpoint (kept for backward compatibility)
 @api_router.post("/auth/register", response_model=TokenResponse)
 async def register(user_data: UserRegister):
     # Check if user exists
