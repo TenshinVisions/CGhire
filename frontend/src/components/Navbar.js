@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from './ui/button';
 import { useAuth } from '../contexts/AuthContext';
-import { LogOut, User, Briefcase, Users, Sparkles, Award, Menu, X, MessageCircle, Trophy, Crown } from 'lucide-react';
+import { LogOut, User, Briefcase, Users, Sparkles, Award, Menu, X, MessageCircle, Trophy, Crown, Bell } from 'lucide-react';
+import { Badge } from './ui/badge';
+import axios from 'axios';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,10 +20,33 @@ import {
   SheetTrigger,
 } from './ui/sheet';
 
+const API_URL = process.env.REACT_APP_BACKEND_URL + '/api';
+
 export function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, getAuthHeader } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (user) {
+      fetchUnreadCount();
+      // Poll every 30 seconds
+      const interval = setInterval(fetchUnreadCount, 30000);
+      return () => clearInterval(interval);
+    }
+  }, [user]);
+
+  const fetchUnreadCount = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/notifications/unread/count`, {
+        headers: getAuthHeader()
+      });
+      setUnreadCount(response.data.unread_count);
+    } catch (error) {
+      console.error('Failed to fetch notification count');
+    }
+  };
 
   const handleLogout = () => {
     logout();
