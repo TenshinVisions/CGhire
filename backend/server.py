@@ -34,6 +34,50 @@ JWT_SECRET = os.environ.get('JWT_SECRET', 'secret')
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days
 
+# SendGrid configuration
+SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'noreply@cghire.com')
+
+def send_verification_email(to_email: str, code: str):
+    """Send verification code email via SendGrid"""
+    if not SENDGRID_API_KEY:
+        logger.warning("SendGrid API key not configured - verification email not sent")
+        return False
+    
+    message = Mail(
+        from_email=SENDER_EMAIL,
+        to_emails=to_email,
+        subject='CGHire - Verify Your Email',
+        html_content=f'''
+        <html>
+            <body style="font-family: Arial, sans-serif; background-color: #131313; color: #FAFAFA; padding: 40px;">
+                <div style="max-width: 600px; margin: 0 auto; background-color: #1a1a1a; padding: 40px; border-radius: 12px; border: 1px solid #333;">
+                    <h1 style="color: #CDFF22; margin-bottom: 24px;">Welcome to CGHire!</h1>
+                    <p style="font-size: 16px; line-height: 1.6;">Thank you for registering. Please use the following verification code to complete your registration:</p>
+                    <div style="background-color: #131313; padding: 20px; border-radius: 8px; text-align: center; margin: 24px 0;">
+                        <span style="font-size: 32px; font-weight: bold; color: #CDFF22; letter-spacing: 8px;">{code}</span>
+                    </div>
+                    <p style="font-size: 14px; color: #888;">This code will expire in 10 minutes.</p>
+                    <p style="font-size: 14px; color: #888; margin-top: 24px;">If you didn't request this, please ignore this email.</p>
+                </div>
+            </body>
+        </html>
+        '''
+    )
+    
+    try:
+        sg = SendGridAPIClient(SENDGRID_API_KEY)
+        response = sg.send(message)
+        logger.info(f"Verification email sent to {to_email}, status: {response.status_code}")
+        return response.status_code == 202
+    except Exception as e:
+        logger.error(f"Failed to send verification email: {e}")
+        return False
+
+def generate_verification_code():
+    """Generate a 6-digit verification code"""
+    return ''.join(random.choices(string.digits, k=6))
+
 # Create the main app
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
