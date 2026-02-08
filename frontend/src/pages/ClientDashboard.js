@@ -171,6 +171,14 @@ export function ClientDashboard() {
                                   View Profile
                                 </Button>
                               </Link>
+                              <Button 
+                                size="sm" 
+                                className="neon-button"
+                                onClick={() => handleStartConversation(app.artist_id, app.artist_name)}
+                              >
+                                <Mail className="h-4 w-4 mr-1" />
+                                Message
+                              </Button>
                             </div>
                           </div>
                         </div>
