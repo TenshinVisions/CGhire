@@ -14,6 +14,9 @@ import { PostJobPage } from './pages/PostJobPage';
 import { CreateTeamPage } from './pages/CreateTeamPage';
 import { AIBriefPage } from './pages/AIBriefPage';
 import { PortfolioScoringPage } from './pages/PortfolioScoringPage';
+import { MessagingPage } from './pages/MessagingPage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
+import { SubscriptionPage } from './pages/SubscriptionPage';
 import './App.css';
 
 function App() {
@@ -35,6 +38,9 @@ function App() {
             <Route path="/create-team" element={<CreateTeamPage />} />
             <Route path="/ai-brief" element={<AIBriefPage />} />
             <Route path="/score-portfolio" element={<PortfolioScoringPage />} />
+            <Route path="/messages" element={<MessagingPage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/subscription" element={<SubscriptionPage />} />
           </Routes>
           <Toaster position="top-right" />
         </div>
