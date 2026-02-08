@@ -1407,26 +1407,25 @@ async def get_team_leaderboard(limit: int = 10):
     
     teams_with_data = []
     for team in teams:
-        # Get team stats
-        team_reviews = await db.reviews.find({"reviewee_id": team["user_id"]}, {"_id": 0}).to_list(1000)
-        
-        if team_reviews:
-            avg_rating = sum(r["rating"] for r in team_reviews) / len(team_reviews)
+        user = await db.users.find_one({"id": team["user_id"]}, {"_id": 0})
+        if user:
+            # Get team stats
+            team_reviews = await db.reviews.find({"reviewee_id": team["user_id"]}, {"_id": 0}).to_list(1000)
+            
+            avg_rating = sum(r["rating"] for r in team_reviews) / len(team_reviews) if team_reviews else 0.0
             
             completed = await db.team_applications.count_documents({
                 "team_id": team["id"],
                 "status": "accepted"
             })
             
-            user = await db.users.find_one({"id": team["user_id"]}, {"_id": 0})
-            if user:
-                teams_with_data.append({
-                    "team": team,
-                    "avg_rating": avg_rating,
-                    "review_count": len(team_reviews),
-                    "completed": completed,
-                    "user": user
-                })
+            teams_with_data.append({
+                "team": team,
+                "avg_rating": avg_rating,
+                "review_count": len(team_reviews),
+                "completed": completed,
+                "user": user
+            })
     
     # Sort by rating
     teams_with_data.sort(key=lambda x: (x["avg_rating"], x["review_count"]), reverse=True)
@@ -1438,9 +1437,9 @@ async def get_team_leaderboard(limit: int = 10):
             name=item["user"]["name"],
             team_name=item["team"]["team_name"],
             title=None,
-            average_rating=item["avg_rating"],
-            review_count=item["review_count"],
-            projects_completed=item["completed"]
+            average_rating=float(item["avg_rating"]),
+            review_count=int(item["review_count"]),
+            projects_completed=int(item["completed"])
         ))
     
     return results
