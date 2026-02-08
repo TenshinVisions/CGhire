@@ -1,0 +1,86 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { Button } from './ui/button';
+import { useAuth } from '../contexts/AuthContext';
+import { LogOut, User, Briefcase } from 'lucide-react';
+
+export function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  return (
+    <nav className="sticky top-0 z-50 border-b border-white/10 bg-black/80 backdrop-blur-xl">
+      <div className="container mx-auto px-4 md:px-8 max-w-7xl">
+        <div className="flex h-16 items-center justify-between">
+          <Link to="/" className="flex items-center gap-3">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_pipeline-hiring/artifacts/bmvflg1k_asdaa.png" 
+              alt="CGHire" 
+              className="h-8"
+            />
+          </Link>
+
+          <div className="flex items-center gap-6">
+            {user ? (
+              <>
+                {user.role === 'artist' ? (
+                  <>
+                    <Link to="/jobs" data-testid="browse-jobs-link">
+                      <Button variant="ghost" className="gap-2">
+                        <Briefcase className="h-4 w-4" />
+                        Browse Jobs
+                      </Button>
+                    </Link>
+                    <Link to="/profile" data-testid="my-profile-link">
+                      <Button variant="ghost" className="gap-2">
+                        <User className="h-4 w-4" />
+                        My Profile
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/artists" data-testid="find-talent-link">
+                      <Button variant="ghost">Find Talent</Button>
+                    </Link>
+                    <Link to="/post-job" data-testid="post-job-link">
+                      <Button className="bg-primary hover:bg-primary/90">Post a Job</Button>
+                    </Link>
+                  </>
+                )}
+                <Button 
+                  variant="ghost" 
+                  onClick={handleLogout}
+                  className="gap-2"
+                  data-testid="logout-button"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Logout
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link to="/artists" data-testid="find-talent-guest-link">
+                  <Button variant="ghost">Find Talent</Button>
+                </Link>
+                <Link to="/jobs" data-testid="browse-jobs-guest-link">
+                  <Button variant="ghost">Browse Jobs</Button>
+                </Link>
+                <Link to="/login" data-testid="login-link">
+                  <Button variant="outline">Login</Button>
+                </Link>
+                <Link to="/register" data-testid="get-started-link">
+                  <Button className="bg-primary hover:bg-primary/90 shadow-[0_0_20px_-8px_rgba(59,130,246,0.5)]">Get Started</Button>
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+}
