@@ -103,6 +103,12 @@ export function Navbar() {
                     <Link to="/artists" data-testid="find-talent-link">
                       <Button variant="ghost" className="hover:text-primary">Find Talent</Button>
                     </Link>
+                    <Link to="/client-dashboard">
+                      <Button variant="ghost" className="gap-2 hover:text-primary">
+                        <Briefcase className="h-4 w-4" />
+                        My Jobs
+                      </Button>
+                    </Link>
                     <Link to="/leaderboard">
                       <Button variant="ghost" className="gap-2 hover:text-primary">
                         <Trophy className="h-4 w-4" />
