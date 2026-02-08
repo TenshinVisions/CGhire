@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/button';
@@ -12,21 +12,28 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (user) {
+      navigate(user.role === 'artist' ? '/profile' : '/client-dashboard');
+    }
+  }, [user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      const user = await login(email, password);
+      const userData = await login(email, password);
       toast.success('Welcome back!');
       
-      if (user.role === 'artist') {
+      if (userData.role === 'artist') {
         navigate('/profile');
       } else {
-        navigate('/post-job');
+        navigate('/client-dashboard');
       }
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Login failed');
@@ -34,6 +41,11 @@ export function LoginPage() {
       setLoading(false);
     }
   };
+
+  // Don't render the form if user is already logged in
+  if (user) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center py-12 px-4" data-testid="login-page">
