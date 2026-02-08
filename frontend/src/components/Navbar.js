@@ -227,6 +227,12 @@ export function Navbar() {
                         <Link to="/artists" onClick={closeMobile}>
                           <Button variant="ghost" className="w-full justify-start">Find Talent</Button>
                         </Link>
+                        <Link to="/client-dashboard" onClick={closeMobile}>
+                          <Button variant="ghost" className="w-full justify-start gap-2">
+                            <Briefcase className="h-4 w-4" />
+                            My Jobs
+                          </Button>
+                        </Link>
                         <Link to="/ai-brief" onClick={closeMobile}>
                           <Button variant="ghost" className="w-full justify-start gap-2">
                             <Sparkles className="h-4 w-4" />
