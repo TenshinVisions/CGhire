@@ -72,13 +72,15 @@ class TestEmailVerificationFlow:
         # Store debug code for next test
         return data.get("debug_code")
     
-    def test_verify_email_and_complete_registration(self, api_client, test_email):
+    def test_verify_email_and_complete_registration(self, api_client):
         """Step 2: Verify email and complete registration"""
+        verify_email = f"verify_{uuid.uuid4().hex[:8]}@example.com"
+        
         # First request verification to get code
         req_response = api_client.post(
             f"{BASE_URL}/api/auth/request-verification",
             json={
-                "email": test_email + "_verify",  # Use different email
+                "email": verify_email,
                 "name": "Verify Test User",
                 "password": "testpass123",
                 "role": "artist"
@@ -94,7 +96,7 @@ class TestEmailVerificationFlow:
         verify_response = api_client.post(
             f"{BASE_URL}/api/auth/verify-email",
             json={
-                "email": test_email + "_verify",
+                "email": verify_email,
                 "code": debug_code
             }
         )
@@ -104,17 +106,19 @@ class TestEmailVerificationFlow:
         # Check token and user data
         assert "access_token" in data
         assert "user" in data
-        assert data["user"]["email"] == test_email + "_verify"
+        assert data["user"]["email"] == verify_email
         assert data["user"]["role"] == "artist"
         print(f"User registered successfully: {data['user']['email']}")
     
-    def test_verify_email_invalid_code(self, api_client, test_email):
+    def test_verify_email_invalid_code(self, api_client):
         """Test verification with wrong code"""
+        invalid_email = f"invalid_{uuid.uuid4().hex[:8]}@example.com"
+        
         # Request verification
         api_client.post(
             f"{BASE_URL}/api/auth/request-verification",
             json={
-                "email": test_email + "_invalid",
+                "email": invalid_email,
                 "name": "Invalid Code Test",
                 "password": "testpass123",
                 "role": "artist"
@@ -125,7 +129,7 @@ class TestEmailVerificationFlow:
         response = api_client.post(
             f"{BASE_URL}/api/auth/verify-email",
             json={
-                "email": test_email + "_invalid",
+                "email": invalid_email,
                 "code": "000000"  # Wrong code
             }
         )
