@@ -19,6 +19,9 @@ import { LeaderboardPage } from './pages/LeaderboardPage';
 import { SubscriptionPage } from './pages/SubscriptionPage';
 import { ClientDashboard } from './pages/ClientDashboard';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { MyApplicationsPage } from './pages/MyApplicationsPage';
+import { SavedJobsPage } from './pages/SavedJobsPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import './App.css';
 
 function App() {
