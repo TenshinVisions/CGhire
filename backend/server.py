@@ -202,6 +202,55 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 # ============== ROUTES ==============
 
 @api_router.get("/")
+
+
+# ============== PHASE 5: PASSWORD RESET ==============
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+class PasswordReset(BaseModel):
+    token: str
+    new_password: str
+
+@api_router.post("/auth/forgot-password")
+async def forgot_password(request: PasswordResetRequest):
+    user = await db.users.find_one({"email": request.email}, {"_id": 0})
+    if not user:
+        # Don't reveal if email exists for security
+        return {"message": "If email exists, reset link has been sent"}
+    
+    # Generate reset token (expires in 1 hour)
+    reset_token = create_access_token({"sub": user["id"], "type": "reset"})
+    
+    # In production, send email here
+    # For now, just log it
+    logger.info(f"Password reset token for {request.email}: {reset_token}")
+    
+    return {"message": "If email exists, reset link has been sent", "token": reset_token}
+
+@api_router.post("/auth/reset-password")
+async def reset_password(reset_data: PasswordReset):
+    try:
+        payload = jwt.decode(reset_data.token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != "reset":
+            raise HTTPException(status_code=400, detail="Invalid reset token")
+        
+        user_id = payload.get("sub")
+        hashed_pw = hash_password(reset_data.new_password)
+        
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"password": hashed_pw}}
+        )
+        
+        return {"message": "Password reset successful"}
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=400, detail="Reset token expired")
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid reset token")
+
+
 async def root():
     return {"message": "CGHire API"}
 
