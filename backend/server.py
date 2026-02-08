@@ -945,6 +945,172 @@ Consider: portfolio diversity, technical skill, presentation quality, consistenc
     
     except Exception as e:
         logger.error(f"Portfolio scoring error: {e}")
+
+
+# ============== PHASE 4: PREMIUM SUBSCRIPTION SYSTEM ==============
+
+class SubscriptionTier(BaseModel):
+    name: Literal["free", "pro", "elite"]
+    price_monthly: float
+    features: List[str]
+
+class UserSubscription(BaseModel):
+    user_id: str
+    tier: Literal["free", "pro", "elite"] = "free"
+    stripe_subscription_id: Optional[str] = None
+    stripe_customer_id: Optional[str] = None
+    status: Literal["active", "cancelled", "expired"] = "active"
+    current_period_end: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+SUBSCRIPTION_TIERS = {
+    "free": SubscriptionTier(
+        name="free",
+        price_monthly=0,
+        features=[
+            "Basic profile",
+            "Up to 5 portfolio items",
+            "Apply to jobs",
+            "Standard support"
+        ]
+    ),
+    "pro": SubscriptionTier(
+        name="pro",
+        price_monthly=29.99,
+        features=[
+            "Priority AI matching",
+            "Unlimited portfolio items",
+            "Featured on leaderboards",
+            "Advanced analytics",
+            "Premium badge",
+            "Priority support"
+        ]
+    ),
+    "elite": SubscriptionTier(
+        name="elite",
+        price_monthly=99.99,
+        features=[
+            "All Pro features",
+            "Top search placement",
+            "Dedicated account manager",
+            "Custom profile URL",
+            "Team management tools",
+            "API access"
+        ]
+    )
+}
+
+@api_router.get("/subscription/tiers")
+async def get_subscription_tiers():
+    return list(SUBSCRIPTION_TIERS.values())
+
+@api_router.get("/subscription/my")
+async def get_my_subscription(current_user: dict = Depends(get_current_user)):
+    subscription = await db.subscriptions.find_one({"user_id": current_user["id"]}, {"_id": 0})
+    
+    if not subscription:
+        # Create free tier subscription
+        subscription = UserSubscription(
+            user_id=current_user["id"]
+        ).model_dump()
+        subscription["created_at"] = subscription["created_at"].isoformat()
+        await db.subscriptions.insert_one(subscription)
+        subscription["created_at"] = datetime.fromisoformat(subscription["created_at"])
+    else:
+        if isinstance(subscription.get("created_at"), str):
+            subscription["created_at"] = datetime.fromisoformat(subscription["created_at"])
+        if subscription.get("current_period_end") and isinstance(subscription["current_period_end"], str):
+            subscription["current_period_end"] = datetime.fromisoformat(subscription["current_period_end"])
+    
+    return UserSubscription(**subscription)
+
+@api_router.post("/subscription/upgrade")
+async def upgrade_subscription(
+    tier: Literal["pro", "elite"],
+    request: Request,
+    current_user: dict = Depends(get_current_user)
+):
+    stripe_key = os.environ.get('STRIPE_API_KEY')
+    host_url = str(request.headers.get('origin', request.base_url))
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    
+    stripe_checkout = StripeCheckout(api_key=stripe_key, webhook_url=webhook_url)
+    
+    # Get tier price
+    tier_info = SUBSCRIPTION_TIERS[tier]
+    
+    success_url = f"{host_url}/subscription/success?session_id={{{{CHECKOUT_SESSION_ID}}}}"
+    cancel_url = f"{host_url}/subscription"
+    
+    checkout_request = CheckoutSessionRequest(
+        amount=tier_info.price_monthly,
+        currency="usd",
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "user_id": current_user["id"],
+            "subscription_tier": tier,
+            "type": "subscription"
+        }
+    )
+    
+    session: CheckoutSessionResponse = await stripe_checkout.create_checkout_session(checkout_request)
+    
+    # Create transaction record
+    transaction = PaymentTransaction(
+        session_id=session.session_id,
+        user_id=current_user["id"],
+        amount=tier_info.price_monthly,
+        currency="usd",
+        payment_status="pending",
+        status="initiated",
+        metadata={"subscription_tier": tier}
+    )
+    
+    trans_dict = transaction.model_dump()
+    trans_dict["created_at"] = trans_dict["created_at"].isoformat()
+    trans_dict["updated_at"] = trans_dict["updated_at"].isoformat()
+    
+    await db.payment_transactions.insert_one(trans_dict)
+    
+    return {"url": session.url, "session_id": session.session_id}
+
+@api_router.post("/subscription/process-upgrade/{session_id}")
+async def process_subscription_upgrade(
+    session_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    # Get transaction
+    transaction = await db.payment_transactions.find_one(
+        {"session_id": session_id, "user_id": current_user["id"]},
+        {"_id": 0}
+    )
+    
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    
+    if transaction["payment_status"] == "paid":
+        tier = transaction["metadata"]["subscription_tier"]
+        
+        # Update or create subscription
+        await db.subscriptions.update_one(
+            {"user_id": current_user["id"]},
+            {
+                "$set": {
+                    "tier": tier,
+                    "status": "active",
+                    "stripe_session_id": session_id,
+                    "current_period_end": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+                }
+            },
+            upsert=True
+        )
+        
+        return {"status": "success", "tier": tier}
+    
+    return {"status": "pending"}
+
+
         raise HTTPException(status_code=500, detail=f"Failed to score portfolio: {str(e)}")
 
 
